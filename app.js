@@ -12,11 +12,12 @@ import {initActions} from './js/actions.js';
 import {initDialogs} from './js/dialogs.js';
 import {initInstall} from './js/install.js';
 import {initWeather} from './js/weather.js';
+import {initBattle} from './js/battle.js';
 import {initExpressions} from './js/expressions.js';
 import {showChat, showJoin, renderJoin, poll, boot} from './js/session.js';
 import {initUpdates, restoreUpdateContext} from './js/updates.js';
 
-initComposer(); initActions(); initDialogs(); initInstall(); initExpressions(); initWeather();
+initComposer(); initActions(); initDialogs(); initInstall(); initExpressions(); initWeather(); initBattle();
 $('startup-retry').addEventListener('click', boot);
 
 $('join-form').addEventListener('submit', async event => {

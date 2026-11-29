@@ -44,6 +44,10 @@ async function fixture(clock=false,options={}){
  const unchanged=async id=>{await page.waitForTimeout(4200);assert.equal(await page.evaluate(()=>window.loadId),id);};
  return {release,browser,context,page,errors,version,update,unchanged,close:async()=>{await browser.close();await new Promise(resolve=>server.close(resolve));}};
 }
+test('automatic update waits for Battleship and preserves chat draft after returning',{timeout:45000},async()=>{
+ const f=await fixture();try{const {page}=f;await page.locator('#message-input').fill('Черновик во время боя');await page.locator('#battle-open').tap();const id=await page.evaluate(()=>window.loadId);await f.update('2.14.1');await expect(page.locator('#update-banner')).toBeVisible();await f.unchanged(id);await page.locator('#battle-back').tap();await expect.poll(f.version,{timeout:20000}).toBe('2.14.1');await expect(page.locator('#message-input')).toHaveValue('Черновик во время боя');assert.deepEqual(f.errors,[]);}finally{await f.close();}
+});
+
 test('automatic update bypasses previously cached HTTP shell without restart',{timeout:45000},async()=>{
  const f=await fixture(false,{httpCache:true});try{
   await f.unchanged(await f.page.evaluate(()=>window.loadId));
