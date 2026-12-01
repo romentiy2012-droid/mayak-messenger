@@ -12,3 +12,17 @@ dialog h2{font-size:21px;line-height:1.3;margin:0 0 16px}
 dialog button{border:1px solid #43e6e680;border-radius:14px;background:#43e6e61a;color:#43e6e6;font:inherit;min-height:44px;padding:8px 22px;cursor:pointer}
 dialog button:focus-visible{outline:2px solid #43e6e6;outline-offset:3px}
 @media(max-width:360px){.meteo-brand{font-size:9px}}
+.install-banner{position:fixed;z-index:80;left:calc(12px + env(safe-area-inset-left,0px));right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:480px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:12px;box-sizing:border-box;padding:14px 16px;border:1px solid #43e6e680;border-radius:18px;background:#102231f5;box-shadow:0 12px 40px #000c;animation:install-banner-in .35s ease-out}
+.install-banner-icon{width:44px;height:44px;border-radius:10px;flex:none}
+.install-banner-text{flex:1 1 160px;min-width:0}
+.install-banner-text strong{display:block;font-size:16px;line-height:1.3}
+.install-banner-text p{margin:2px 0 0;font-size:13px;line-height:1.4;color:#b8c9d9}
+.install-banner-actions{display:flex;gap:8px;flex:1 1 100%}
+.install-banner-actions button{min-height:44px;padding:8px 18px;border-radius:14px;font:inherit;font-size:15px;cursor:pointer;flex:1 1 auto}
+.install-banner-primary{border:1px solid #43e6e6;background:#43e6e6;color:#06222a;font-weight:600}
+.install-banner-secondary{border:1px solid #43e6e680;background:#43e6e61a;color:#43e6e6}
+.install-banner-actions button:focus-visible{outline:2px solid #edf6ff;outline-offset:3px}
+.install-banner-actions button:disabled{opacity:.6;cursor:default}
+@media(min-width:560px){.install-banner-actions{flex:0 0 auto}.install-banner-actions button{flex:0 0 auto}}
+@keyframes install-banner-in{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.install-banner{animation:none}}

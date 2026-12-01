@@ -21,12 +21,24 @@
 <body>
  <p id="boot-status" role="status">Открываем метеостанцию…</p>
  <noscript>Для показа метеостанции включите JavaScript в браузере.</noscript>
+ <section id="install-banner" class="install-banner" role="region" aria-labelledby="install-banner-title" hidden>
+  <img class="install-banner-icon" src="./icon-192.png" alt="" width="44" height="44">
+  <div class="install-banner-text">
+   <strong id="install-banner-title">Установить приложение</strong>
+   <p>Иконка на главном экране сразу откроет показания метеостанции.</p>
+  </div>
+  <div class="install-banner-actions">
+   <button type="button" id="install-banner-accept" class="install-banner-primary">Установить</button>
+   <button type="button" id="install-banner-later" class="install-banner-secondary">Позже</button>
+  </div>
+ </section>
  <dialog id="install-help" aria-labelledby="install-title">
   <h2 id="install-title">Метеостанция на главном экране</h2>
   <p>После установки нажатие на иконку сразу откроет показания. Регистрация и вход не нужны.</p>
   <p><b>iPhone / iPad:</b> откройте ссылку в Safari → «Поделиться» → «На экран “Домой”» → «Добавить».</p>
   <p><b>Android:</b> откройте меню браузера ⋮ → «Установить приложение» или «Добавить на главный экран».</p>
   <p><b>Компьютер:</b> в Chrome или Edge нажмите значок установки в адресной строке.</p>
+  <p>Если ссылка открыта во встроенном окне мессенджера, откройте её в Safari или Chrome.</p>
   <button type="button" id="install-close">Понятно</button>
  </dialog>
 </body>

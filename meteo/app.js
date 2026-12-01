@@ -1,18 +1,9 @@
 import {startDashboard} from './dashboard.js';
-const boot=document.getElementById('boot-status'),help=document.getElementById('install-help');
-let installPrompt=null;
-window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;});
-function installed(){document.getElementById('meteo-install').hidden=true;}
+import {initInstall} from './install.js';
+const boot=document.getElementById('boot-status');
 try{
  startDashboard();boot.remove();
- const install=document.getElementById('meteo-install');
- install.addEventListener('click',async()=>{
-  if(installPrompt){const prompt=installPrompt;installPrompt=null;try{await prompt.prompt();const choice=await prompt.userChoice;if(choice.outcome==='accepted')installed();}catch{help.showModal();}}
-  else help.showModal();
- });
- document.getElementById('install-close').addEventListener('click',()=>help.close());
- window.addEventListener('appinstalled',installed);
- if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)installed();
+ initInstall();
  if('serviceWorker' in navigator){
   const wasControlled=!!navigator.serviceWorker.controller;
   let reloading=false;
