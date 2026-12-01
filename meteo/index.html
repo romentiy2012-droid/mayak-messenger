@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <meta name="theme-color" content="#131a17">
+ <meta name="description" content="Метеостанция — Астрахань, 5-я Литейная. Температура, влажность, история датчика и погода города.">
+ <meta name="referrer" content="no-referrer">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://cfzzxkmctwrclhphqslr.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'">
+ <meta name="apple-mobile-web-app-capable" content="yes">
+ <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+ <meta name="apple-mobile-web-app-title" content="Метеостанция">
+ <title>Метеостанция · Астрахань</title>
+ <link rel="manifest" href="./manifest.webmanifest">
+ <link rel="icon" href="./icon.svg" type="image/svg+xml">
+ <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+ <link rel="stylesheet" href="./weather.css">
+ <link rel="stylesheet" href="./app.css">
+ <script type="module" src="./app.js"></script>
+</head>
+<body>
+ <p id="boot-status" role="status">Открываем метеостанцию…</p>
+ <noscript>Для показа метеостанции включите JavaScript в браузере.</noscript>
+ <dialog id="install-help" aria-labelledby="install-title">
+  <h2 id="install-title">Метеостанция на главном экране</h2>
+  <p>После установки нажатие на иконку сразу откроет показания. Регистрация и вход не нужны.</p>
+  <p><b>iPhone / iPad:</b> откройте ссылку в Safari → «Поделиться» → «На экран “Домой”» → «Добавить».</p>
+  <p><b>Android:</b> откройте меню браузера ⋮ → «Установить приложение» или «Добавить на главный экран».</p>
+  <p><b>Компьютер:</b> в Chrome или Edge нажмите значок установки в адресной строке.</p>
+  <button type="button" id="install-close">Понятно</button>
+ </dialog>
+</body>
+</html>
