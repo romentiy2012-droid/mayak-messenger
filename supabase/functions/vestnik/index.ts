@@ -1,5 +1,5 @@
 import {SOURCES,Doc,parseSource,detailBody,mergeDocs,calendarCode,selectQuotes,renderBulletin,dayOf,compact,monitorCandidates,noticeRecords,renderAlerts,currentNotice} from './lib.ts';
-import {eligibleDocument,isUtility,utilityInArea} from './area.ts';
+import {eligibleDocument,eligibleItem} from './area.ts';
 
 const allow=new Set(['www.astrgorod.ru','astrgorod.ru','www.astrvodokanal.ru','astrvodokanal.ru','arbuztoday.ru',
  'afgro.ru','www.afgro.ru','30.mchs.gov.ru','dp.rosseti-yug.ru','t.me','isdayoff.ru','www.isdayoff.ru','api.open-meteo.com']);
@@ -106,7 +106,7 @@ export async function edit(docs:Doc[],day:string,key:string,model:string,fetcher
  const data=JSON.parse(await readLimited(r,100000)),candidate=data.candidates?.[0];
  if(candidate?.finishReason!=='STOP')throw Error('Incomplete editor output');
  const raw=(candidate.content?.parts||[]).filter((p:any)=>typeof p.text==='string'&&!p.thought).map((p:any)=>p.text).join('');
- const parsed=JSON.parse(raw),items=selectQuotes(parsed,sourceData).filter(item=>!isUtility(item.quote)||utilityInArea(item.quote,area));
+ const parsed=JSON.parse(raw),items=selectQuotes(parsed,sourceData).filter(item=>eligibleItem(item,area));
  if(monitor)for(const item of items){
   if(!monitor.ids.includes(item.doc.id)||item.category==='мероприятие')throw Error('Invalid urgent selection');
   item['update_of']=parsed.items.find((x:any)=>x.id===item.doc.id)?.update_of;

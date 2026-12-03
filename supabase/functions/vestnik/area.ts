@@ -1,5 +1,5 @@
 // Geography is supplied by the private service-only claim context, never shipped to browsers.
-export const isUtility=(s:string)=>/водоснабж|водоотведен|отключ[^.]{0,40}(?:вод|хвс|гвс|газ|свет|электр|тепл|отопл)|(?:вод|хвс|гвс|газ|свет|электр|тепл|отопл)[^.]{0,40}(?:отключ|приостанов|прекращ|восстанов)|электроснабж|теплоснабж/.test(normalize(s));
+export const isUtility=(s:string)=>/водоснабж|водоотведен|хвс|гвс|газоснабж|отопл|отключ[^.]{0,40}(?:вод|газ|свет|электр|тепл)|(?:вод|газ|свет|электр|тепл)[^.]{0,40}(?:отключ|приостанов|прекращ|восстанов)|электроснабж|теплоснабж/.test(normalize(s));
 const normalize=(s:string)=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/адм\.?(?=\s|нахим)/g,'адмирала ').replace(/базжонов/g,'безжонов').replace(/(\d+)\s*-?\s*(?:ая|ой|ый|ий|я|й|ю|го)(?=\s)/g,'$1').replace(/\s+/g,' ');
 const escape=(s:string)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function namePattern(name:string){
@@ -43,4 +43,13 @@ export function utilityInArea(value:string,area:any):boolean{
  }
  return false;
 }
-export function eligibleDocument(doc:any,area:any){return !isUtility(doc.title+' '+doc.body)||utilityInArea(doc.title+' '+doc.body,area);}
+function sharedHazard(doc:any){
+ const t=normalize(doc.title+' '+doc.body);
+ return /штормов[а-я]* предупрежден|ракетн[а-я]* опасност|опасност[а-я\s]*атаки|эвакуац|бпла/.test(t)||/экстренн[а-я]* предупрежден/.test(t)&&/порыв[а-я\s]*ветр|сильн[а-я\s]*ветер|наводнен|подтоплен/.test(t);
+}
+export function eligibleDocument(doc:any,area:any){return sharedHazard(doc)||!isUtility(doc.title+' '+doc.body)||utilityInArea(doc.title+' '+doc.body,area);}
+export function eligibleItem(item:any,area:any){
+ if(item.category==='предупреждение'&&sharedHazard(item.doc))return true;
+ const utility=['вода','электричество','газ'].includes(item.category)||isUtility(item.doc.title+' '+item.doc.body)||isUtility(item.quote);
+ return !utility||utilityInArea(item.quote,area);
+}
