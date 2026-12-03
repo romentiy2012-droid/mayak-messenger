@@ -147,3 +147,20 @@ test('trial audience: other members cannot select, react, retrieve via heard or 
   assert.equal(job.subscriptions.length,1);assert.equal(job.subscriptions[0].badge,1);
  }finally{await db.close();}
 });
+test('morning clock end-to-end: production claim opens at 08:57 and the prepared bulletin publishes only at 09:00',async()=>{
+ const {db,one,hash}=await fixture();try{
+  await db.exec(`create or replace function pg_catalog.now() returns timestamptz language sql stable as $$select current_setting('vestnik.test_now')::timestamptz$$;
+   create or replace function pg_catalog.clock_timestamp() returns timestamptz language sql volatile as $$select current_setting('vestnik.test_now')::timestamptz$$;
+   update mayak_private.vestnik_settings set enabled=true;`);
+  const at=s=>db.query("select set_config('vestnik.test_now',$1,false)",[s]);
+  const claim=async()=>(await one('select public.mayak_vestnik_claim($1,false) c',[hash])).c;
+  await at('2026-12-04T04:00:00Z');assert.equal(await claim(),null);
+  await at('2026-12-04T04:56:59Z');assert.equal(await claim(),null);
+  await at('2026-12-04T04:57:00Z');const c=await claim();assert.ok(c?.lease);
+  const done=await one('select public.mayak_vestnik_finish($1,$2,false,$3,$4) done',[hash,c.day,c.lease,JSON.stringify({state:'ready',calendar_code:0,text:'Проверенный утренний выпуск',selected:[]})]);assert.equal(done.done,true);
+  assert.equal((await one('select mayak_private.vestnik_publish() id')).id,null);
+  await at('2026-12-04T05:00:00Z');assert.ok((await one('select mayak_private.vestnik_publish() id')).id);
+  assert.equal((await one('select mayak_private.vestnik_publish() id')).id,null);
+  await at('2026-12-07T05:15:00Z');assert.equal(await claim(),null);
+ }finally{await db.close();}
+});
