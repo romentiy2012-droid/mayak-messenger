@@ -30,3 +30,48 @@ test('photo viewer contains zoom on small/landscape screens and resets on resize
  await page.locator('#viewer-close').tap();assert.deepEqual(f.errors,[]);
  }finally{await f.close();}
 });
+test('return toolbar stays above enlarged photos in every theme and screen orientation',{timeout:60000},async()=>{
+ const f=await fixture();try{const {page}=f;
+ for(const [skin,theme] of [['classic','light'],['classic','dark'],['terminal','dark']]){
+  await page.evaluate(([skin,theme])=>{document.documentElement.dataset.skin=skin;document.documentElement.dataset.theme=theme;},[skin,theme]);
+  for(const size of [{width:320,height:568},{width:740,height:320},{width:1024,height:900}]){
+   await page.setViewportSize(size);await page.locator('#message-input').fill('Вернуться без потери черновика');
+   await page.locator('[data-photo]').tap();await page.waitForFunction(()=>document.querySelector('#viewer-image').naturalWidth>0);
+   await expect(page.getByRole('button',{name:'Вернуться в чат'})).toBeInViewport();
+   const before=await page.locator('#viewer-back').boundingBox();await page.mouse.move(size.width/2,size.height/2);await page.mouse.wheel(0,-1100);
+   await expect.poll(async()=>(await transform(page)).scale).toBeGreaterThan(7);
+   assert.deepEqual(await page.locator('#viewer-back').boundingBox(),before);
+   for(const id of ['viewer-back','viewer-close'])assert.equal(await page.locator('#'+id).evaluate(e=>{const b=e.getBoundingClientRect();return e.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));}),true,'Toolbar must receive the tap: '+id);
+   const stage=await page.locator('#viewer-stage').boundingBox();assert.ok(before.y+before.height<=stage.y,'Photo must stay below toolbar');
+   for(const selector of ['.viewer-toolbar','.viewer-back','.viewer-close'])assert.equal(await page.locator(selector).evaluate(e=>getComputedStyle(e).backgroundColor.endsWith(', 0)')),false,'Visible control background: '+selector);
+   if(size.width===320)await page.screenshot({path:path.join(root,`test-results/photo-back-2.23.1-${skin}-${theme}.png`)});
+   // Immediately after zoom: suppression of image clicks must not block navigation.
+   await page.locator('#viewer-back').tap();await expect(page.locator('#viewer-layer')).toBeHidden();
+   await page.waitForFunction(()=>!history.state?.mayakPhoto);assert.equal(await page.locator('#chat').evaluate(e=>e.inert),false);
+   await expect(page.locator('#message-input')).toHaveValue('Вернуться без потери черновика');
+  }
+ }
+ assert.deepEqual(f.errors,[]);
+ }finally{await f.close();}
+});
+test('system Back closes only the photo and repeated opens preserve history, scroll and focus',{timeout:45000},async()=>{
+ const f=await fixture();try{const {page}=f;const start=page.url(),length=await page.evaluate(()=>history.length);
+ await page.evaluate(()=>{const list=document.querySelector('#messages');for(const end of ['prepend','append']){const p=document.createElement('div');p.style.height='1500px';list[end](p);}document.querySelector('#messages-scroll').scrollTop=1200;});
+ const open=page.locator('[data-photo]');await open.tap();
+ const scroll=await page.locator('#messages-scroll').evaluate(e=>e.scrollTop);
+ assert.equal(await page.evaluate(()=>history.length),length+1);assert.equal(page.url(),start);
+ await page.goBack();await expect(page.locator('#viewer-layer')).toBeHidden();assert.equal(page.url(),start);
+ assert.equal(await page.locator('#messages-scroll').evaluate(e=>e.scrollTop),scroll);assert.equal(await open.evaluate(e=>document.activeElement===e),true);
+ for(let i=0;i<3;i++){
+  await open.tap();await expect(page.locator('#viewer-layer')).toBeVisible();
+  await page.keyboard.press('Tab');await expect(page.locator('#viewer-close')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');await expect(page.locator('#viewer-back')).toBeFocused();
+  await page.locator('#viewer-close').tap();await expect(page.locator('#viewer-layer')).toBeHidden();await page.waitForFunction(()=>!history.state?.mayakPhoto);
+  assert.equal(await page.evaluate(()=>history.length),length+1);assert.equal(page.url(),start);
+ }
+ await open.tap();await page.evaluate(async()=>{const media=await import('/js/media.js');media.closeViewer();media.openViewer(1);});
+ await expect(page.locator('#viewer-layer')).toBeVisible();await page.waitForFunction(()=>!!history.state?.mayakPhoto);
+ await page.goBack();await expect(page.locator('#viewer-layer')).toBeHidden();assert.equal(page.url(),start);
+ assert.deepEqual(f.errors,[]);
+ }finally{await f.close();}
+});

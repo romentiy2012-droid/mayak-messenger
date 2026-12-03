@@ -175,7 +175,7 @@ html[data-skin=terminal]{
 }
 html[data-skin=terminal],html[data-skin=terminal] body{background:var(--t-bg)!important;color:var(--t-fg)}
 html[data-skin=terminal] body{text-shadow:0 0 7px rgba(43,255,136,.38)}
-html[data-skin=terminal] body *:not(.meteo-screen):not(.meteo-screen *):not(.battle-screen):not(.battle-screen *){color:inherit!important;background-color:transparent!important;border-color:var(--t-line)!important;border-radius:0!important;box-shadow:none!important;font-family:inherit!important;letter-spacing:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-skin=terminal] body *:not(.meteo-screen):not(.meteo-screen *):not(.battle-screen):not(.battle-screen *):not(.viewer-layer):not(.viewer-layer *){color:inherit!important;background-color:transparent!important;border-color:var(--t-line)!important;border-radius:0!important;box-shadow:none!important;font-family:inherit!important;letter-spacing:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 /* Полосы развёртки и затемнение по краям — поверх всего, нажатиям не мешают. */
 html[data-skin=terminal] body:not([data-meteo-open]):not([data-battle-open])::after{content:"";position:fixed;top:0;left:0;right:0;bottom:0;z-index:999;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0,rgba(0,0,0,0) 2px,rgba(0,0,0,.2) 2px,rgba(0,0,0,.2) 3px),radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.42) 100%)}
 html[data-skin=terminal] ::selection{background:var(--t-fg);color:var(--t-bg);text-shadow:none}
@@ -268,10 +268,15 @@ html[data-skin=terminal] .primary-button.danger-button{background-color:var(--t-
 .voice-bar{flex:1;height:4px;border-radius:2px;background:#cfdccf;overflow:hidden}
 .voice-bar i{display:block;width:0;height:100%;background:var(--green)}
 .voice-time{flex-shrink:0;min-width:34px;font-size:12px;font-variant-numeric:tabular-nums;color:#6f8a76;text-align:right}
-.viewer-layer{position:fixed;z-index:70;top:var(--dialog-top,0px);left:0;right:0;height:var(--dialog-height,100%);display:flex;align-items:center;justify-content:center;overflow:hidden;overscroll-behavior:none;touch-action:none;background:rgba(0,0,0,.92);cursor:default}
+.viewer-layer{position:fixed;z-index:70;top:var(--dialog-top,0px);left:0;right:0;height:var(--dialog-height,100%);display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;background:rgba(0,0,0,.96);cursor:default}
+.viewer-toolbar{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0;width:100%;min-height:60px;padding:8px 12px;padding:calc(8px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px));background:#101615;color:#fff;touch-action:manipulation}
+.viewer-toolbar>span{font-size:14px}
+.viewer-back,.viewer-close{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid #879590;border-radius:10px;background:#24302c;color:#fff;touch-action:manipulation}
+.viewer-back{padding:8px 14px;font-size:16px;font-weight:600;white-space:nowrap}
+.viewer-stage{position:relative;display:flex;align-items:center;justify-content:center;flex:1;min-height:0;width:100%;overflow:hidden;touch-action:none}
 .viewer-layer img{max-width:100%;max-height:100%;flex-shrink:0;object-fit:contain;transform-origin:center;will-change:transform;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none;-webkit-touch-callout:none}
 .viewer-layer[data-zoomed=true]{cursor:grab}.viewer-layer[data-zoomed=true]:active{cursor:grabbing}
-.viewer-close{position:absolute;z-index:2;top:calc(10px + env(safe-area-inset-top,0px));right:12px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:26px;line-height:1}
+.viewer-close{width:44px;height:44px;flex-shrink:0;font-size:28px;line-height:1}
 html[data-theme=dark] .tool-button{color:#8fbfa9}
 html[data-theme=dark] .tool-button:hover{background:#232e29}
 html[data-theme=dark] #voice-button{color:#fff}
@@ -283,7 +288,8 @@ html[data-theme=dark] .voice-time{color:#8fbfa9}
 html[data-skin=terminal] .message-photo img,html[data-skin=terminal] .viewer-layer img,html[data-skin=terminal] .attachment-bar img{filter:none}
 html[data-skin=terminal] .message-photo{border:1px solid var(--t-line)!important;background-color:var(--t-panel)!important}
 html[data-skin=terminal] .viewer-layer{background-color:rgba(0,0,0,.94)!important}
-html[data-skin=terminal] .viewer-close{border:1px solid var(--t-fg)!important;background-color:var(--t-bg)!important}
+html[data-skin=terminal] .viewer-toolbar{background-color:var(--t-bg)!important;color:var(--t-fg);border-bottom:1px solid var(--t-fg)!important}
+html[data-skin=terminal] .viewer-back,html[data-skin=terminal] .viewer-close{border:1px solid var(--t-fg)!important;background-color:var(--t-panel)!important;color:var(--t-fg)}
 html[data-skin=terminal] .tool-button{border:1px solid var(--t-line)!important}
 html[data-skin=terminal] #voice-button,html[data-skin=terminal] .voice-play,html[data-skin=terminal] .record-send{background-color:var(--t-fg)!important;color:var(--t-bg)!important;text-shadow:none}
 html[data-skin=terminal] #voice-button *{color:var(--t-bg)!important}
