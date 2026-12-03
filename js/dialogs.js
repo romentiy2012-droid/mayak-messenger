@@ -7,6 +7,7 @@ import {poll, showJoin} from './session.js';
 import {chatList, openRoom, lastSeen,mergeMessages,roomTitle} from './messages.js';
 import {storageWindow} from './storage.js';
 import {pollEditor} from './polls.js';
+import {aiWindow} from './ai.js';
 import {adjustViewport, followViewport, revealDialogFocus} from './viewport.js';
 
 let previousFocus = null, cleanup = null, saving = false;
@@ -137,6 +138,7 @@ function aboutDialog() {
   content.appendChild(button(state.user.owner ? 'Профиль, участники и пароли' : 'Профиль и участники', profileDialog));
   if(state.user.owner) content.appendChild(button('Пригласить друзей', inviteDialog));
   if(state.user.owner) content.appendChild(button('Хранилище и лимиты', () => {if(!state.user?.owner)return;const content=dialog('Хранилище и лимиты');cleanup=storageWindow(content);}));
+  content.appendChild(button('ИИ-помощник', () => {const content=dialog('ИИ-помощник');cleanup=aiWindow(content);}));
   if(pushSupported()) {
     const toggle = button('Уведомления…', async () => {
       toggle.disabled = true;
@@ -166,7 +168,7 @@ function aboutDialog() {
   content.appendChild(element('p', 'about-note', 'Действия с сообщением — ответ, реакция, изменение, удаление — открываются долгим нажатием на него. Чтобы ответить быстро, смахните сообщение влево.' + (state.user.owner ? ' Вы — админ: можете удалить любое сообщение общего чата и участника.' : '')));
   content.appendChild(element('p', 'about-note', state.user.owner ? 'Забыли свой пароль владельца — он меняется в Supabase: Authentication → Users.' : 'Забыли пароль — попросите владельца чата прислать ссылку для сброса.'));
   content.appendChild(element('p', 'about-note', 'История хранится в Supabase. Соединение защищено HTTPS; сквозного шифрования нет. О новых сообщениях приходят push-уведомления, если они включены на устройстве.'));
-  content.appendChild(element('p', 'about-note', 'Маяк 2.23.1 · облачная версия.'));
+  content.appendChild(element('p', 'about-note', 'Маяк 2.24.0 · облачная версия.'));
   content.appendChild(button('Выйти на этом устройстве', async () => {
     try {await pushDisable(true).catch(() => {}); await post('logout', {}); closeDialog(); showJoin(true);}
     catch(error) {toast(problem(error));}
