@@ -112,6 +112,62 @@
           "tags": "ладно согласен уговорил да"
         }
       ]
+    },
+    {
+      "id": "moya-rodimaya",
+      "title": "Моя родимая",
+      "items": [
+        {
+          "url": "assets/stickers/moya-rodimaya/01-nashla.png",
+          "title": "Наконец-то я её нашла!",
+          "tags": "селёдка нашла радость добыча наконец"
+        },
+        {
+          "url": "assets/stickers/moya-rodimaya/02-moya-rodimaya.png",
+          "title": "Моя родимая!",
+          "tags": "селёдка любовь родимая нежность"
+        },
+        {
+          "url": "assets/stickers/moya-rodimaya/03-oi-vsyo.png",
+          "title": "Ой, всё!",
+          "tags": "ой всё хватит отстань усталость"
+        },
+        {
+          "url": "assets/stickers/moya-rodimaya/04-ranshe.png",
+          "title": "А надо было раньше!",
+          "tags": "раньше предупреждала поздно говорила"
+        },
+        {
+          "url": "assets/stickers/moya-rodimaya/05-shef.png",
+          "title": "Шеф на кухне!",
+          "tags": "шеф кухня повар готовка"
+        },
+        {
+          "url": "assets/stickers/moya-rodimaya/06-nakormlyu.png",
+          "title": "Сейчас накормлю!",
+          "tags": "накормлю еда угощение селёдка"
+        },
+        {
+          "url": "assets/stickers/moya-rodimaya/07-ne-uidu.png",
+          "title": "Без селёдки не уйду!",
+          "tags": "селёдка поиск упорство не уйду"
+        },
+        {
+          "url": "assets/stickers/moya-rodimaya/08-proba.png",
+          "title": "Пробу снимаю!",
+          "tags": "проба вкусно дегустация"
+        },
+        {
+          "url": "assets/stickers/moya-rodimaya/09-palchiki.png",
+          "title": "Пальчики оближешь!",
+          "tags": "вкусно пальчики оближешь отлично"
+        },
+        {
+          "url": "assets/stickers/moya-rodimaya/10-kontrol.png",
+          "title": "Всё под контролем!",
+          "tags": "контроль спокойно порядок уверенность"
+        }
+      ]
     }
   ]
 }
