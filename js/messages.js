@@ -7,6 +7,7 @@ import {photoNode, voiceNode, stopVoice, forgetMedia, closeViewer, isSticker} fr
 import {videoNode,stopVideo,forgetVideo} from './video.js';
 import {pollNode,resetPolls} from './polls.js';
 import {messageReaders, refreshMessageDetails, closeMessageDetails} from './message-details.js';
+import {syncBulletinBoat} from './vestnik-boat.js';
 
 const typing = new Map(); // ключ «чат|участник» → таймер
 let readTimer = null, mainName = 'Наш круг';
@@ -101,6 +102,7 @@ function buildRow(message, source, readers, admin) {
   }
   const own = message.user_id === state.user.id, gone = !!message.deleted;
   const row = element('article', 'message-row' + (own ? ' own' : '') + (gone ? ' deleted' : '')); row.dataset.id = message.id;
+  if(!gone && message.user_id === null && message.file_meta?.bot === 'vestnik' && message.file_meta?.mode !== 'alert') row.dataset.vestnik = 'morning';
   if(!gone&&isSticker(message))row.classList.add('sticker-row');
   row.appendChild(avatar(personById(message.user_id) || {id:message.user_id, name:message.name}));
   const bubble = element('div', 'message-bubble');
@@ -177,6 +179,7 @@ export function renderMessages(mode) {
   let cursor = list.firstChild;
   wanted.forEach(node => {if(node === cursor) cursor = cursor.nextSibling; else list.insertBefore(node, cursor);});
   while(cursor) {const next = cursor.nextSibling; cursor.remove(); cursor = next;}
+  syncBulletinBoat(list);
   $('empty-chat').hidden = shown.length > 0;
   $('empty-title').textContent = state.room === MAIN ? 'Первое сообщение — за вами' : 'Личный чат';
   $('empty-text').textContent = state.room === MAIN ? 'Поздоровайтесь с друзьями. С этого начнётся ваша переписка.' : 'Эту переписку видите только вы и ' + roomTitle(state.room) + '.';

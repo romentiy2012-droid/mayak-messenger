@@ -1,6 +1,6 @@
 {
   "name": "mayak-messenger",
-  "version": "2.24.0",
+  "version": "2.25.0",
   "description": "Маяк — закрытый облачный PWA-чат",
   "main": "app.js",
   "directories": {
@@ -26,7 +26,9 @@
     "test:voice-ui": "node --test tests/voice-ui.cjs",
     "test:network-ui": "node tests/network-ui.cjs",
     "test:weather": "node --test --test-force-exit tests/weather.test.cjs tests/weather-edge.test.cjs tests/weather-ui.cjs",
-    "test:battle": "node --test --test-force-exit tests/battle.test.cjs tests/battle-ui.cjs"
+    "test:battle": "node --test --test-force-exit tests/battle.test.cjs tests/battle-ui.cjs",
+    "test:vestnik": "node --test tests/vestnik.test.cjs tests/vestnik-edge.test.cjs tests/vestnik-monitor.test.cjs tests/vestnik-sql.test.cjs tests/vestnik-area.test.cjs tests/vestnik-sources.test.cjs",
+    "test:vestnik-ui": "node --test tests/vestnik-ui.cjs"
   },
   "repository": {
     "type": "git",
@@ -46,7 +48,8 @@
   "devDependencies": {
     "@electric-sql/pglite": "0.5.16",
     "@playwright/test": "1.65.1",
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "linkedom": "0.18.12"
   },
   "private": true
 }

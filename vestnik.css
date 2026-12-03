@@ -1,0 +1,6 @@
+/* Парусник идёт по верхнему краю; запас места сохраняет текст и соседние строки. */
+.message-row.boat-host { position:relative; margin-top:52px; }
+.boat-layer { position:absolute; pointer-events:none; z-index:2; }
+.boat-svg { display:block; width:100%; height:100%; overflow:visible; }
+.boat-body { pointer-events:auto; }
+@media (prefers-reduced-motion:reduce) { .boat-body { pointer-events:none; } }
