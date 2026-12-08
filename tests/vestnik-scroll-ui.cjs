@@ -24,7 +24,7 @@ for(const [name,engine] of engines){
   const f=await fixture(engine);try{
    for(const {width,touch} of [{width:320,touch:true},{width:390,touch:true},{width:390,touch:false},{width:1024,touch:false}]){
     const ctx=await f.browser.newContext({viewport:{width,height:844},isMobile:touch,hasTouch:touch,serviceWorkers:'block'});
-    await ctx.addInitScript(()=>localStorage.setItem('mayak.push.off','1'));let external=0;await ctx.route('https://**',r=>{external++;return r.abort();});
+    await ctx.addInitScript(()=>localStorage.setItem('mayak.push.off','1'));let external=0;await ctx.route('**/*',r=>{if(new URL(r.request().url()).hostname==='127.0.0.1')return r.continue();external++;return r.abort();});
     const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(f.url);await expect(page.locator('.boat-layer')).toHaveCount(1);
     const result=await page.evaluate(async()=>{
      const {state}=await import('/js/core.js'),{renderMessages,mergeMessages}=await import('/js/messages.js'),{poll}=await import('/js/session.js'),{adjustViewport}=await import('/js/viewport.js');
@@ -55,7 +55,7 @@ for(const [name,engine] of engines){
  });
  test(name+': unchanged visualViewport events preserve manual scroll, height changes follow keyboard once',{timeout:25000},async()=>{
   const f=await fixture(engine);try{
-   const ctx=await f.browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});await ctx.route('https://**',r=>r.abort());await ctx.addInitScript(()=>localStorage.setItem('mayak.push.off','1'));
+   const ctx=await f.browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});await ctx.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());await ctx.addInitScript(()=>localStorage.setItem('mayak.push.off','1'));
    const page=await ctx.newPage();await page.goto(f.url);await expect(page.locator('.boat-layer')).toHaveCount(1);
    const result=await page.evaluate(async()=>{
     const {adjustViewport}=await import('/js/viewport.js'),s=document.getElementById('messages-scroll');adjustViewport();
