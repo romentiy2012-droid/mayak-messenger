@@ -1,6 +1,6 @@
 {
   "name": "mayak-messenger",
-  "version": "2.25.0",
+  "version": "2.25.1",
   "description": "Маяк — закрытый облачный PWA-чат",
   "main": "app.js",
   "directories": {
@@ -28,7 +28,7 @@
     "test:weather": "node --test --test-force-exit tests/weather.test.cjs tests/weather-edge.test.cjs tests/weather-ui.cjs",
     "test:battle": "node --test --test-force-exit tests/battle.test.cjs tests/battle-ui.cjs",
     "test:vestnik": "node --test tests/vestnik.test.cjs tests/vestnik-edge.test.cjs tests/vestnik-monitor.test.cjs tests/vestnik-sql.test.cjs tests/vestnik-area.test.cjs tests/vestnik-sources.test.cjs",
-    "test:vestnik-ui": "node --test tests/vestnik-ui.cjs"
+    "test:vestnik-ui": "node --test tests/vestnik-ui.cjs tests/vestnik-scroll-ui.cjs"
   },
   "repository": {
     "type": "git",

@@ -1,3 +1,10 @@
+/* Длинная сводка получает ширину от строки, а не от повторного intrinsic-расчёта
+   текста flex-элемента Safari. Узкая колонка меняла высоту всей истории. */
+.message-row[data-vestnik] > .message-bubble { width:calc(100% - 78px); flex:none; }
+@media (hover:none) {
+ .message-row[data-vestnik] > .message-bubble { width:calc(100% - 34px); }
+}
+.messages { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
 /* Парусник идёт по верхнему краю; запас места сохраняет текст и соседние строки. */
 .message-row.boat-host { position:relative; margin-top:52px; }
 .boat-layer { position:absolute; pointer-events:none; z-index:2; }

@@ -16,7 +16,7 @@ const mock=`(()=>{
  },watch(){},stop(){}};
 })();`;
 async function fixture(clock=false,options={}){
- const release={worker:'2.14.0',client:'2.14.0',broken:false,swRequests:0,httpCache:!!options.httpCache,legacy:!!options.legacy};
+ const release={worker:options.initialVersion||'2.14.0',client:options.initialVersion||'2.14.0',broken:false,swRequests:0,httpCache:!!options.httpCache,legacy:!!options.legacy};
  const mime={'.js':'text/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
  const server=http.createServer((req,res)=>{
   const relative=decodeURIComponent(new URL(req.url,'http://localhost').pathname).slice(1)||'index.html',file=path.resolve(root,relative);
@@ -44,6 +44,15 @@ async function fixture(clock=false,options={}){
  const unchanged=async id=>{await page.waitForTimeout(4200);assert.equal(await page.evaluate(()=>window.loadId),id);};
  return {release,browser,context,page,errors,version,update,unchanged,close:async()=>{await browser.close();await new Promise(resolve=>server.close(resolve));}};
 }
+test('cached 2.22.1 upgrades to current shell without clearing account or draft',{timeout:45000},async()=>{
+ const f=await fixture(false,{httpCache:true,legacy:true,initialVersion:'2.22.1'});try{
+  const {page,release}=f;await page.locator('#message-input').fill('Черновик старого Маяка');await page.locator('#message-input').blur();
+  await page.evaluate(()=>{sessionStorage.setItem('mayak.update.reload','2.25.0');localStorage.setItem('test-account-marker','keep');});
+  release.legacy=false;await f.update(sourceVersion);await expect.poll(f.version,{timeout:20000}).toBe(sourceVersion);
+  await expect(page.locator('#message-input')).toHaveValue('Черновик старого Маяка');await expect(page.locator('.composer-footnote')).toContainText(sourceVersion);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('test-account-marker')),'keep');assert.deepEqual(f.errors,[]);
+ }finally{await f.close();}
+});
 test('automatic update waits for Battleship and preserves chat draft after returning',{timeout:45000},async()=>{
  const f=await fixture();try{const {page}=f;await page.locator('#message-input').fill('Черновик во время боя');await page.locator('#battle-open').tap();const id=await page.evaluate(()=>window.loadId);await f.update('2.14.1');await expect(page.locator('#update-banner')).toBeVisible();await f.unchanged(id);await page.locator('#battle-back').tap();await expect.poll(f.version,{timeout:20000}).toBe('2.14.1');await expect(page.locator('#message-input')).toHaveValue('Черновик во время боя');assert.deepEqual(f.errors,[]);}finally{await f.close();}
 });

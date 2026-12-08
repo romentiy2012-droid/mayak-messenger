@@ -23,19 +23,24 @@ export function adjustViewport() {
   // Диалог живёт поверх чата и должен учитывать клавиатуру отдельно, в том числе в альбомной ориентации.
   const height = (view?.height || window.innerHeight) + 'px', top = Math.max(0, view?.offsetTop || 0) + 'px';
   const changed = root.style.getPropertyValue('--dialog-height') !== height || root.style.getPropertyValue('--dialog-top') !== top;
-  root.style.setProperty('--dialog-height', height);
-  root.style.setProperty('--dialog-top', top);
+  if(changed) {
+    root.style.setProperty('--dialog-height', height);
+    root.style.setProperty('--dialog-top', top);
+  }
   if(changed) revealDialogFocus();
   root.classList.toggle('chat-open', chat && window.innerWidth <= 760);
   // Safari сам сдвигает visualViewport для поля в диалоге. Сброс прокрутки
   // чата здесь запускает обратный сдвиг и новый scroll — окно начинает прыгать.
   if(!$('dialog-layer').hidden || $('viewer-layer')?.hidden === false) return;
   if(!view || !chat || window.innerWidth > 760) {root.style.removeProperty('--app-height'); root.style.removeProperty('--app-top'); return;}
-  if($('expression-panel')?.hidden !== false && (window.scrollX || window.scrollY || view.offsetTop)) window.scrollTo(0,0);
+  // offsetTop относится к visualViewport, это не прокрутка документа.
+  // Его сброс на каждом scroll Safari создаёт обратные события во время жеста.
+  if($('expression-panel')?.hidden !== false && $('message-form').contains(document.activeElement) && (window.scrollX || window.scrollY)) window.scrollTo(0,0);
   const scroll = $('messages-scroll'), atBottom = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 80;
-  root.style.setProperty('--app-height', view.height + 'px');
-  root.style.setProperty('--app-top', Math.max(0, view.offsetTop) + 'px');
-  if(atBottom) scrollBottom();
+  const heightChanged = root.style.getPropertyValue('--app-height') !== height;
+  if(heightChanged) root.style.setProperty('--app-height', height);
+  if(root.style.getPropertyValue('--app-top') !== top) root.style.setProperty('--app-top', top);
+  if(atBottom && heightChanged) scrollBottom();
 }
 // iOS не всегда присылает событие, когда клавиатура убирается сама (например, на время записи голосового):
 // чат остаётся высотой «с клавиатурой», а внизу пустота. Раз в полсекунды сверяем высоту с видимой областью.

@@ -102,7 +102,7 @@ function buildRow(message, source, readers, admin) {
   }
   const own = message.user_id === state.user.id, gone = !!message.deleted;
   const row = element('article', 'message-row' + (own ? ' own' : '') + (gone ? ' deleted' : '')); row.dataset.id = message.id;
-  if(!gone && message.user_id === null && message.file_meta?.bot === 'vestnik' && message.file_meta?.mode !== 'alert') row.dataset.vestnik = 'morning';
+  if(!gone && message.user_id === null && message.file_meta?.bot === 'vestnik') row.dataset.vestnik = message.file_meta.mode === 'alert' ? 'alert' : 'morning';
   if(!gone&&isSticker(message))row.classList.add('sticker-row');
   row.appendChild(avatar(personById(message.user_id) || {id:message.user_id, name:message.name}));
   const bubble = element('div', 'message-bubble');
