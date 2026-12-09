@@ -1,5 +1,5 @@
-// Независимый кэш PWA метеостанции 1.0.1. Данные API не кэшируются.
-const VERSION='1.0.1',PREFIX='astrakhan-meteo-shell:',CACHE=PREFIX+VERSION+':'+self.registration.scope;
+// Независимый кэш PWA метеостанции 1.1.0. Данные API не кэшируются.
+const VERSION='1.1.0',PREFIX='astrakhan-meteo-shell:',CACHE=PREFIX+VERSION+':'+self.registration.scope;
 const FILES=['./','./app.js','./install.js','./api.js','./config.js','./dashboard.js','./weather-model.js','./weather.css','./app.css','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./icon-maskable.png','./apple-touch-icon.png','./assets/chat-nautical.png'].map(p=>new URL(p,self.registration.scope).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  try{const cache=await caches.open(CACHE);

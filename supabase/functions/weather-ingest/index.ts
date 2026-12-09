@@ -11,7 +11,9 @@ export function validate(body:any){
  typeof body.firmware!=='string'||!/^[0-9A-Za-z._-]{1,32}$/.test(body.firmware)||typeof body.sensor_valid!=='boolean')throw fail('Неверный пакет станции.');
  const time=Date.parse(body.measured_at);
  if(typeof body.measured_at!=='string'||!Number.isFinite(time)||time<Date.now()-600000||time>Date.now()+60000)throw fail('Неверное время измерения.');
- if(body.sensor_valid&&(!number(body.temperature,-50,150)||!number(body.humidity,0,100)))throw fail('Неверное измерение.');
+ for(const key of ['temperature_valid','humidity_valid','pressure_valid','pressure_suspect'])if(key in body&&typeof body[key]!=='boolean')throw fail('Неверный статус канала.');
+ const tv=body.temperature_valid??body.sensor_valid,hv=body.humidity_valid??body.sensor_valid,pv=body.pressure_valid??false;
+ if(body.sensor_valid!==(tv&&hv)||(tv&&!number(body.temperature,-50,150))||(hv&&!number(body.humidity,0,100))||(pv&&!number(body.pressure_mmhg,200,900)))throw fail('Неверное измерение.');
  let weather=null;
  if(body.weather!=null){let w=body.weather;
   if(typeof w!=='object'||!number(w.temperature,-90,65)||!number(w.humidity,0,100)||!number(w.feels_like,-130,90)||!number(w.wind,0,150)||
@@ -21,7 +23,7 @@ export function validate(body:any){
   weather={temperature:w.temperature,humidity:w.humidity,feels_like:w.feels_like,wind:w.wind,code:w.code,observed_at:w.observed_at,sunrise:w.sunrise,sunset:w.sunset};
  }
  return {station_id:body.station_id,boot_id:body.boot_id,sequence:body.sequence,measured_at:new Date(time).toISOString(),
-  rssi:body.rssi,firmware:body.firmware,sensor_valid:body.sensor_valid,temperature:body.sensor_valid?body.temperature:null,humidity:body.sensor_valid?body.humidity:null,weather};
+  rssi:body.rssi,firmware:body.firmware,sensor_valid:body.sensor_valid,temperature_valid:tv,humidity_valid:hv,pressure_valid:pv,pressure_suspect:pv&&body.pressure_suspect===true,temperature:tv?body.temperature:null,humidity:hv?body.humidity:null,pressure_mmhg:pv?body.pressure_mmhg:null,weather};
 }
 export async function handle(request:Request):Promise<Response>{
  const answer=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});

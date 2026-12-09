@@ -56,7 +56,7 @@ test('weather UI: small and desktop screens, honest empty/offline/sensor failure
  }
  await page.evaluate(()=>{weatherTest.stale=true;weatherTest.long=false;});await refresh(page);await expect(page.locator('#meteo-status')).toHaveText('Станция не на связи');await expect(page.locator('#meteo-alert')).toContainText('последние полученные');
  await page.evaluate(()=>{weatherTest.stale=false;weatherTest.invalid=true;});await refresh(page);await expect(page.locator('#meteo-temp')).toHaveText('—');await expect(page.locator('#meteo-status')).toHaveText('Ошибка датчика');
- await page.evaluate(()=>weatherTest.empty=true);await refresh(page);await expect(page.locator('.meteo-chart-empty')).toContainText('после подключения');await expect(page.locator('#meteo-status')).toHaveText('Станция ещё не подключена');
+ await page.evaluate(()=>weatherTest.empty=true);await refresh(page);await expect(page.locator('.meteo-chart-empty')).toHaveCount(3);await expect(page.locator('.meteo-chart-empty').first()).toContainText('после подключения');await expect(page.locator('#meteo-status')).toHaveText('Станция ещё не подключена');
  await page.evaluate(()=>weatherTest.offline=true);await refresh(page);await expect(page.locator('#meteo-alert')).toContainText('Не удалось обновить');
  await page.evaluate(async()=>{(await import('/js/session.js')).showJoin(true);});await expect(page.locator('#meteo-screen')).toBeHidden();await expect(page.locator('#chat')).toBeHidden();assert.equal(await page.locator('#chat').evaluate(e=>e.inert),false);assert.deepEqual(f.errors,[]);
  }finally{await f.close();}
