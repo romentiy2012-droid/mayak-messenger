@@ -19,8 +19,19 @@ test('БД: миграция, старые пакеты, независимые 
   for(const sql of ['select * from mayak_weather_state','select * from mayak_weather_samples','select * from mayak_private.weather_keys','select mayak_weather_get(60)',`select mayak_weather_ingest('${hash}','{}')`])await assert.rejects(db.exec(sql));
   const publicKeys=Object.keys(s.latest);for(const field of ['rssi','firmware','boot_id','sequence','token_hash'])assert.equal(publicKeys.includes(field),false);
   await role('authenticated');assert.equal((await db.query('select mayak_weather_get(60) r')).rows[0].r.latest.pressure_mmhg,521);
+  await put({firmware:'1.5.0',temperature:24.5,humidity:30});await role('anon');s=await pub(60);
+  assert.equal(s.latest.temperature,24.5);assert.equal(s.latest.humidity,30);assert.equal(s.latest.pressure_valid,false);assert.equal(s.latest.pressure_mmhg,null);assert.equal(s.history.at(-1).pressure_mmhg,null);
+  assert.ok(s.history.some(p=>p.pressure_mmhg===520)); // Возврат не стирает предыдущую историю.
   await assert.rejects(put({pressure_valid:true,pressure_mmhg:null}));await assert.rejects(put({sensor_valid:true,temperature_valid:false}));await assert.rejects(put({pressure_valid:'true',pressure_mmhg:520}));
  }finally{await db.close();}
+});
+test('Возврат: усреднённая температура не смешивается со старым датчиком, влажность и исходная история сохранены',async()=>{
+ const text=fs.readFileSync(path.join(root,'js/weather-model.js'),'utf8'),m=await import('data:text/javascript;base64,'+Buffer.from(text).toString('base64'));
+ const [from,to]=m.AVERAGED_TEMPERATURE_INTERVAL;
+ const input=[from-1000,from,to-1000,to].map(time=>({time:new Date(time).toISOString(),temperature:24,humidity:30}));
+ const result=m.oldSensorHistory(input);assert.deepEqual(result.map(p=>p.temperature),[24,null,null,24]);assert.deepEqual(result.map(p=>p.humidity),[30,30,30,30]);assert.deepEqual(input.map(p=>p.temperature),[24,24,24,24]);
+ assert.deepEqual(m.oldSensorHistory(null),[]);assert.equal(result[0],input[0]);assert.equal(result[3],input[3]);
+ assert.equal(fs.readFileSync(path.join(root,'meteo/weather-model.js'),'utf8'),text);
 });
 test('Приём: проверка каждого канала, старые пакеты и невозможность подмены пропусков нулём',async()=>{
  const {transformSync}=req('esbuild'),code=transformSync(fs.readFileSync(path.join(root,'supabase/functions/weather-ingest/index.ts'),'utf8'),{loader:'ts',format:'cjs'}).code;

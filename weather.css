@@ -143,7 +143,9 @@
 body[data-meteo-paused=true] .meteo-weather-icon *{animation-play-state:paused!important}
 html[data-skin=terminal] .meteo-screen button{text-transform:none}
 
-/* Метеостанция 1.6.0: независимые каналы и шкалы. */
-.meteo-pressure-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:18px 0;padding:16px;border:1px solid #70e7ad33;border-radius:16px;background:#70e7ad08}.meteo-pressure-row strong{font-size:clamp(24px,5vw,36px);color:#70e7ad}.meteo-pressure-row small{font-size:14px}.meteo-pressure-row>span:last-child{flex-basis:100%;font-size:12px;color:var(--meteo-muted,#aebfc2)}.meteo-channel-chart{margin-top:16px;padding:12px 4px;border:1px solid #aebfc225;border-radius:14px}.meteo-channel-chart h4{margin:0 12px;font-size:15px}.meteo-channel-chart[data-channel="temperature"] h4{color:#43e6e6}.meteo-channel-chart[data-channel="humidity"] h4{color:#ffe278}.meteo-channel-chart[data-channel="pressure_mmhg"] h4{color:#70e7ad}.meteo-p-line{stroke:#70e7ad;stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round}.meteo-p-line.meteo-point{fill:#70e7ad}.meteo-legend{flex-wrap:wrap}.meteo-legend span:nth-child(3):before{background:#70e7ad}
-
-.meteo-legend span:nth-child(2){color:var(--mw-gold)}.meteo-legend span:nth-child(3){color:#70e7ad}
+/* Температура и влажность одного датчика: отдельные графики и шкалы. */
+.meteo-channel-chart{margin-top:16px;padding:12px 4px;border:1px solid #aebfc225;border-radius:14px}
+.meteo-channel-chart h4{margin:0 12px;font-size:15px}
+.meteo-channel-chart[data-channel="temperature"] h4{color:#43e6e6}
+.meteo-channel-chart[data-channel="humidity"] h4{color:#ffe278}
+.meteo-legend{flex-wrap:wrap}.meteo-legend span:nth-child(2){color:var(--mw-gold)}

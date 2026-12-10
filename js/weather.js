@@ -1,5 +1,5 @@
 import {$,api,state} from './core.js';
-import {stationNight,stationTime,channelValid,series,chartScale,chartPath,weatherName,WEATHER_WINDOWS,WEATHER_LABELS} from './weather-model.js';
+import {stationNight,stationTime,channelValid,oldSensorHistory,series,chartScale,chartPath,weatherName,WEATHER_WINDOWS,WEATHER_LABELS} from './weather-model.js';
 
 let root=null,selected=60,snapshot=null,owner=null,timer=null,clockTimer=null,renderTimer=null,epoch=0,active=false,networkError='',skew=0,previousScroll=0,previousFocus=null;
 const NS='http://www.w3.org/2000/svg';
@@ -39,11 +39,10 @@ function make(){
  <p id="meteo-alert" class="meteo-alert" role="status" hidden></p>
  <section class="meteo-card meteo-sensor" aria-label="Показания уличного датчика"><div class="meteo-card-top"><h2>Улица / датчик</h2><span id="meteo-status" class="meteo-status">Подключаемся…</span></div>
  <div class="meteo-measures"><div class="meteo-measure"><div class="meteo-number meteo-temperature"><span id="meteo-temp">—</span><small>°C</small></div><p><svg viewBox="0 0 16 24" aria-hidden="true"><path d="M5 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0ZM8 8v10"/></svg>Температура</p></div><div class="meteo-measure"><div class="meteo-number meteo-humidity"><span id="meteo-rh">—</span><small>%</small></div><p><svg viewBox="0 0 20 24" aria-hidden="true"><path d="M10 2S3 10 3 15a7 7 0 0 0 14 0C17 10 10 2 10 2ZM6 15a4 4 0 0 0 4 4"/></svg>Влажность</p></div></div>
- <div class="meteo-pressure-row"><span>Атмосферное давление</span><strong><span id="meteo-pressure">—</span> <small>мм рт. ст.</small></strong><span id="meteo-pressure-note"></span></div>
  <div class="meteo-sample-line"><span id="meteo-sampled">Ждём первое измерение</span><span id="meteo-device"></span></div>
- <div class="meteo-chart-heading"><h3>История датчика</h3><div class="meteo-legend"><span>Температура, °C</span><span>Влажность, %</span><span>Давление, мм рт. ст.</span></div></div>
+ <div class="meteo-chart-heading"><h3>История датчика</h3><div class="meteo-legend"><span>Температура, °C</span><span>Влажность, %</span></div></div>
  <div id="meteo-windows" class="meteo-windows" role="group" aria-label="Период графика"></div><div id="meteo-chart" class="meteo-chart"></div>
- <p class="meteo-chart-note">Три графика со своими шкалами. Пропуски показаны разрывами.</p></section>
+ <p class="meteo-chart-note">Два раздельных графика со своими шкалами. Пропуски показаны разрывами.</p></section>
  <section class="meteo-card meteo-city" aria-label="Интернет-погода по Астрахани"><div class="meteo-card-top"><h2>Интернет / город</h2><span id="meteo-weather-age"></span></div><div class="meteo-city-row"><div><h3 id="meteo-weather-name">Ждём погоду</h3><p id="meteo-city-values" class="meteo-city-values">—</p><p id="meteo-city-extra"></p></div><div id="meteo-icon" class="meteo-weather-icon"></div></div><p class="meteo-source">Open-Meteo · расчётная погода по городу</p></section>
  <footer class="meteo-footnote"><span>Измерения поступают раз в минуту. История на сервере — 30 дней.</span><span id="meteo-sync" aria-live="polite"></span></footer></main></div>`;
  document.body.append(root);
@@ -52,8 +51,10 @@ function make(){
  root.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();closeWeather();}if(event.key==='Tab'){const all=[...root.querySelectorAll('button:not(:disabled),a[href]')].filter(e=>e.getClientRects().length),first=all[0],last=all.at(-1);if(event.shiftKey&&document.activeElement===first){last.focus();event.preventDefault();}else if(!event.shiftKey&&document.activeElement===last){first.focus();event.preventDefault();}}});
 }
 function drawChart(history){
+ const original=Array.isArray(history)?history:[];history=oldSensorHistory(original);
+ root.querySelector('.meteo-chart-note').textContent='Два раздельных графика со своими шкалами. Пропуски показаны разрывами.'+(history.some((p,i)=>p!==original[i])?' Период усреднения температуры показан разрывом.':'');
  const area=$('meteo-chart');area.replaceChildren();const instant=now();
- for(const [key,title,unit,color,cls] of [['temperature','Температура','°C','#43e6e6','meteo-t-line'],['humidity','Влажность','%','#ffe278','meteo-h-line'],['pressure_mmhg','Давление','мм рт. ст.','#70e7ad','meteo-p-line']]){
+ for(const [key,title,unit,color,cls] of [['temperature','Температура','°C','#43e6e6','meteo-t-line'],['humidity','Влажность','%','#ffe278','meteo-h-line']]){
   const card=node('section','meteo-channel-chart');card.dataset.channel=key;card.append(node('h4','',title+' · '+unit));
   const points=series(history,instant,selected,key);
   if(!points.length){card.append(node('p','meteo-chart-empty',!snapshot?.latest?'История появится после подключения ESP32':'За выбранный период нет измерений'));area.append(card);continue;}
@@ -79,7 +80,7 @@ function scheduleClock(){
 }
 function render(){
  if(!active)return;tick();const d=snapshot?.latest,w=d?.weather;
- const tValid=channelValid(d,'temperature'),hValid=channelValid(d,'humidity'),pValid=channelValid(d,'pressure_mmhg');
+ const tValid=channelValid(d,'temperature'),hValid=channelValid(d,'humidity');
  const received=Date.parse(d?.received_at),fresh=Number.isFinite(received)&&now()-received<=180000;
  const status=!snapshot?'Подключаемся…':!d?'Станция ещё не подключена':!fresh?'Станция не на связи':!(tValid&&hValid)?'Ошибка датчика':'Станция на связи';
  $('meteo-status').textContent=status;$('meteo-status').dataset.state=d&&fresh&&d.sensor_valid?'online':'waiting';
@@ -89,8 +90,6 @@ function render(){
  const note=networkError||(d&&!fresh?'Показаны последние полученные данные. Новых пакетов от станции пока нет.':d&&!d.sensor_valid?'Станция подключена. Недоступные каналы показаны прочерками.':'');
  $('meteo-alert').textContent=note;$('meteo-alert').hidden=!note;
  $('meteo-sync').textContent=networkError?'Нет связи с сервером':snapshot?'Данные обновляются автоматически':'Получаем показания…';
- $('meteo-pressure').textContent=pValid?num(d.pressure_mmhg):'—';
- $('meteo-pressure-note').textContent=pValid?(d.pressure_suspect?'Точность давления не проверена':'BMP280 · местное давление'):'Нет показания BMP280';
  drawChart(snapshot?.history);
  if(w){const age=now()/1000-w.observed_at;$('meteo-weather-age').textContent=(age>7200?'Архив · ':'')+stationTime(w.observed_at*1000).clock;
   $('meteo-weather-name').textContent=weatherName(w.code);$('meteo-city-values').textContent=(w.temperature>0?'+':'')+num(w.temperature)+' °C / '+num(w.humidity,0)+'%';

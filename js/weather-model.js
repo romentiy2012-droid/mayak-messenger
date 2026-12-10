@@ -1,6 +1,10 @@
 // Чистая логика времени/темы/графиков — независимо от настроек часового пояса телефона.
 export const WEATHER_WINDOWS=[30,60,180,360,720,1440];
 export const WEATHER_LABELS=['30 мин','1 ч','3 ч','6 ч','12 ч','24 ч'];
+// Измерения 1.6.x: температура была средним двух AHT; влажность оставалась со старого.
+// Границы подтверждены серверной историей и первым реальным пакетом возврата 1.5.0.
+export const AVERAGED_TEMPERATURE_INTERVAL=[Date.parse('2026-12-09T16:37:05Z'),Date.parse('2026-12-10T07:20:53Z')];
+export function oldSensorHistory(data){return (Array.isArray(data)?data:[]).map(p=>{const t=Date.parse(p.time);return t>=AVERAGED_TEMPERATURE_INTERVAL[0]&&t<AVERAGED_TEMPERATURE_INTERVAL[1]?{...p,temperature:null}:p;});}
 const localDay=seconds=>new Date((seconds+14400)*1000).toISOString().slice(0,10);
 export function stationNight(now,weather){
  const seconds=now/1000;

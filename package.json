@@ -1,6 +1,6 @@
 {
   "name": "mayak-messenger",
-  "version": "2.26.0",
+  "version": "2.26.1",
   "description": "Маяк — закрытый облачный PWA-чат",
   "main": "app.js",
   "directories": {
