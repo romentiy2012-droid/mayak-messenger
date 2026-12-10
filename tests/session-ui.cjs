@@ -7,7 +7,7 @@ const member={id:UID,name:'Тестовый участник',owner:false,last_r
 function session(expired=false){const exp=Math.floor(Date.now()/1000)+(expired?-30:3600);const b=value=>Buffer.from(JSON.stringify(value)).toString('base64url');return {access_token:b({alg:'HS256',typ:'JWT'})+'.'+b({sub:UID,aud:'authenticated',role:'authenticated',exp,iat:exp-3600})+'.synthetic',refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:exp,user};}
 async function fixture({saved=session(),hold=false,fail=false,hash=''}={}){
  const probe={password:0,refresh:0,logout:0,profile:0,hold,fail,releases:[],errors:[]};
- const mime={'.js':'text/javascript','.html':'text/html','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
+ const mime={'.js':'text/javascript','.html':'text/html','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'};
  const server=http.createServer((req,res)=>{
   const file=path.resolve(root,decodeURIComponent(new URL(req.url,'http://localhost').pathname).slice(1)||'index.html');
   if(!file.startsWith(root+path.sep)||!mime[path.extname(file)]||!fs.existsSync(file)){res.writeHead(404).end();return;}

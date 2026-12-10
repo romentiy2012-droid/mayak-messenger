@@ -1,12 +1,32 @@
 import {$,post,state,prefs,element as el,button,avatar,toast,problem} from './core.js';
 import {FLEET,LETTERS,coordinate,shipAt,canPlace,randomFleet,remaining,moveAim} from './battle-model.js';
 import {battleSound,battleSoundEnabled,toggleBattleSound,unlockBattleSound,stopBattleSound} from './battle-audio.js';
+import {COMPUTER,isComputerGame,createComputerGame,validComputerGame,computerView,computerAction} from './battle-bot.js';
+import {fleetIcons,addShipSilhouettes,shipSVG} from './battle-art.js';
 
 let root,active=false,owner=null,lobby={games:[],live:[],ranking:[]},game=null,gameId=null;
 let epoch=0,loading=false,busy=false,animating=false,timer,previousFocus,previousScroll=0,own=false,aim=64;
 let fleet=[],selected=0,vertical=false,lastSnapshot='',lastLobby='',retryShot=null,reactionAt=0;
 let stickTimer,stickPointer=null,stickStep=[0,0],animation,animationTimer,finishImpact;
-const rpc=(action,id=null,data={})=>post('battle',{action,id,data,_user:state.user?.id});
+let computerTimer,computerCache=null,computerUnsaved=false;
+const computerKey=()=>`battle.computer:${location.pathname}:${state.user?.id}`;
+function savedComputer(){
+ if(computerCache?.a===state.user?.id)return computerCache;
+ try{const g=JSON.parse(prefs.get(computerKey(),'null'));if(validComputerGame(g,state.user?.id))return computerCache=g;}catch{}
+ return null;
+}
+function saveComputer(g){computerCache=g;computerUnsaved=!prefs.set(computerKey(),JSON.stringify(g));}
+async function rpc(action,id=null,data={}){
+ if(isComputerGame(id)){
+  const g=savedComputer();if(!g||g.id!==id)throw Object.assign(Error('Партия с компьютером не найдена на этом устройстве.'),{status:404});
+  const view=computerAction(g,action,data);if(action!=='get')saveComputer(g);return view;
+ }
+ return post('battle',{action,id,data,_user:state.user?.id});
+}
+function startComputer(){
+ const saved=savedComputer(),g=saved&&['setup','active'].includes(saved.status)?saved:createComputerGame(state.user);
+ saveComputer(g);setGame(g.id);
+}
 const myReady=()=>game&&(state.user.id===game.a?game.ready_a:game.ready_b);
 const peerName=g=>g.a===state.user?.id?g.name_b:g.name_a;
 const draftKey=()=>`battle.draft:${location.pathname}:${owner}:${gameId}`;
@@ -29,7 +49,7 @@ function restoreFleet(){
  selected=Math.max(0,FLEET.findIndex((_,i)=>!fleet[i]));
 }
 function stopStick(){clearTimeout(stickTimer);stickPointer=null;stickStep=[0,0];const cap=root?.querySelector('.battle-stick-cap');if(cap)cap.style.transform='translate(-50%,-50%)';}
-function stopEffects(){stopStick();animation?.cancel();animation=null;clearTimeout(animationTimer);finishImpact?.();finishImpact=null;root?.querySelector('.battle-torpedo')?.remove();root?.querySelectorAll('.battle-impact').forEach(n=>n.remove());animating=false;stopBattleSound();}
+function stopEffects(){clearTimeout(computerTimer);computerTimer=null;stopStick();animation?.cancel();animation=null;clearTimeout(animationTimer);finishImpact?.();finishImpact=null;root?.querySelector('.battle-torpedo')?.remove();root?.querySelectorAll('.battle-impact').forEach(n=>n.remove());animating=false;stopBattleSound();}
 export function openBattle(id=null,push=true){
  if(!state.user)return;if(!root)make();
  if(!active){previousFocus=document.activeElement;previousScroll=$('messages-scroll').scrollTop;document.dispatchEvent(new Event('mayak-expression-close'));document.activeElement?.blur();active=true;root.hidden=false;$('chat').inert=true;document.body.dataset.battleOpen='true';if(push)history.pushState({...history.state,mayakBattle:true},'',location.pathname+location.search+'#battle');$('battle-back').focus({preventScroll:true});}
@@ -38,6 +58,7 @@ export function openBattle(id=null,push=true){
 }
 function setGame(id){
  stopEffects();++epoch;gameId=id;game=null;own=false;retryShot=null;aim=64;lastSnapshot='';message('');
+ if(isComputerGame(id)){const saved=savedComputer();if(saved?.id===id)game=computerView(saved);}
  if(id)restoreFleet();render();
 }
 export function closeBattle(back=true){
@@ -58,6 +79,8 @@ function renderPins(){
 function section(title){const s=el('section','battle-card');s.append(el('h2','',title));return s;}
 function action(label,fn,cls=''){const b=button(label,()=>perform(fn),'battle-button '+cls);b.disabled=busy;return b;}
 function lobbyUI(content){
+ const solo=section('Сыграть одному'),saved=savedComputer(),resume=saved&&['setup','active'].includes(saved.status);
+ solo.classList.add('battle-computer-card');solo.append(el('p','battle-muted',resume?'Твоя партия с компьютером сохранена на этом устройстве.':'Компьютер готов к бою — товарища ждать не нужно.'),button(resume?'Продолжить с компьютером':'Играть с компьютером',startComputer,'battle-button battle-accent'),el('small','battle-muted','Одиночная игра · без рейтинга компании'));content.append(solo);
  const games=section('Активные партии'),open=lobby.games.filter(g=>g.status!=='finished').sort((a,b)=>Number(b.turn===state.user.id)-Number(a.turn===state.user.id));
  if(!open.length)games.append(el('p','battle-muted','Пока тихо. Вызови товарища на первый бой.'));
  for(const g of open){const row=el('div','battle-game-row'),info=el('div');info.append(el('strong','',`Бой с ${peerName(g)}`),el('small',g.turn===state.user.id?'battle-your-turn':'',summary(g)));row.append(info,button(g.status==='invited'&&g.inviter!==state.user.id?'Ответить':'Открыть',()=>openBattle(g.id),'battle-button'));games.append(row);}content.append(games);
@@ -80,6 +103,7 @@ function render(){
  }
  if(['declined','cancelled'].includes(game.status)){content.append(el('p','battle-muted',game.status==='declined'?'Вызов отклонён.':'Партия отменена.'));return;}
  const setup=game.status==='setup',ready=myReady();
+ if(isComputerGame(gameId))content.append(el('p','battle-solo-note',computerUnsaved?'Игра с компьютером · хранилище недоступно, партия сохранится только до закрытия страницы.':'Игра с компьютером · партия сохраняется на этом устройстве'));
  const bar=el('div','battle-playerbar'),me=el('div'),enemy=el('div');me.append(el('strong','',state.user.name));enemy.append(el('strong','',peerName(game)));
  const shots=game.shots||[],mine=shots.filter(s=>s.actor===state.user.id),theirs=shots.filter(s=>s.actor!==state.user.id);
  if(!setup){me.append(fleetIcons(remaining(game.fleet||[],theirs)));enemy.append(fleetIcons(game.enemy_remaining||[]));}
@@ -88,7 +112,7 @@ function render(){
   content.append(el('p','battle-hint',ready?'Флот готов. Ждём соперника.':'Выбери корабль снизу и коснись клетки. Между кораблями — одна клетка.'));
   board(content,true,ready?game.fleet||[]:fleet,[],true);
   if(!ready){
-   const ships=el('div','battle-ships');FLEET.forEach((length,i)=>{const b=button('■'.repeat(length),()=>{selected=i;render();},'battle-ship-choice');b.setAttribute('aria-label',`Корабль ${i+1}, ${length} палубы`);b.setAttribute('aria-pressed',String(selected===i));b.classList.toggle('placed',!!fleet[i]);ships.append(b);});content.append(ships);
+   const ships=el('div','battle-ships');FLEET.forEach((length,i)=>{const b=button('',()=>{selected=i;render();},'battle-ship-choice');b.innerHTML=shipSVG(length,true);b.style.setProperty('--ship-length',length);b.setAttribute('aria-label',`Корабль ${i+1}, ${length} палубы`);b.setAttribute('aria-pressed',String(selected===i));b.classList.toggle('placed',!!fleet[i]);ships.append(b);});content.append(ships);
    const controls=el('div','battle-setup-actions');controls.append(button(vertical?'↕ Повернуть':'↔ Повернуть',()=>{vertical=!vertical;saveFleet();render();},'battle-button'),button('Случайно',()=>{fleet=randomFleet();selected=0;saveFleet();render();},'battle-button'));
    const go=action('В бой!',async()=>{await update('ready',{fleet});prefs.set(draftKey(),null);},'battle-accent');go.disabled=busy||fleet.filter(Boolean).length!==10;controls.append(go);content.append(controls);
   }
@@ -104,24 +128,26 @@ function render(){
   const stick=el('div','battle-stick');stick.id='battle-stick';stick.tabIndex=0;stick.setAttribute('role','group');stick.setAttribute('aria-label','Прицел: двигай стик или используй стрелки клавиатуры');stick.innerHTML='<span class="battle-stick-arrows" aria-hidden="true">✥</span><span class="battle-stick-cap" aria-hidden="true"></span>';controls.append(stick);content.append(controls);bindStick(stick);paintAim();
   const reactions=el('div','battle-reactions');for(const text of ['Мимо!','Огонь!','Повезло…'])reactions.append(button(text,()=>{if(Date.now()-reactionAt<2000)return;reactionAt=Date.now();perform(()=>update('react',{text}));},'battle-button'));content.append(reactions);
   content.append(button('Сдаться…',confirmResign,'battle-lobby-link'));
- }else{content.append(el('p','battle-result',game.winner===state.user.id?'Победа! Флот соперника разбит.':'Бой завершён. Сыграем ещё?'),action('Реванш',async()=>{const g=await rpc('invite',null,{peer:game.a===state.user.id?game.b:game.a});if(active)setGame(g.id);},'battle-accent'));}
+ }else{content.append(el('p','battle-result',game.winner===state.user.id?'Победа! Флот соперника разбит.':'Бой завершён. Сыграем ещё?'),action('Реванш',async()=>{if(isComputerGame(gameId)){startComputer();return;}const g=await rpc('invite',null,{peer:game.a===state.user.id?game.b:game.a});if(active)setGame(g.id);},'battle-accent'));}
  if(focused&&$(focused))$(focused).focus({preventScroll:true});
+ scheduleComputerTurn();
 }
-function fleetIcons(lengths){const line=el('span','battle-fleet-icons');for(const n of lengths){const ship=el('i');ship.style.width=(n*5+7)+'px';ship.title=n+' палубы';line.append(ship);}line.setAttribute('aria-label','Осталось кораблей: '+lengths.length);return line;}
 function board(content,isOwn,ships,shots,setup){
  const wrap=el('div','battle-board-wrap'),letters=el('div','battle-letters');for(const text of LETTERS)letters.append(el('span','',text));wrap.append(letters);
  const numbers=el('div','battle-numbers');for(let i=1;i<=10;i++)numbers.append(el('span','',String(i)));wrap.append(numbers);
  const ocean=el('div','battle-ocean');ocean.id='battle-ocean';ocean.setAttribute('role','grid');ocean.setAttribute('aria-label',setup?'Расстановка кораблей':isOwn?'Мой флот':'Поле врага');
- ships=ships.filter(Boolean);const all=new Set(ships.flat()),sunk=new Set(shots.flatMap(s=>s.sunk||[]));
+ ships=ships.filter(Boolean);const revealed=shots.filter(s=>s.result==='sunk'&&Array.isArray(s.sunk)&&s.sunk.every(c=>shots.some(hit=>hit.cell===c&&hit.result!=='miss'))).map(s=>s.sunk);
+ const all=new Set(ships.flat()),sunk=new Set(revealed.flat());
  for(let i=0;i<100;i++){
   const cell=button('',()=>{if(setup){if(myReady())return;const cells=shipAt(i,FLEET[selected],vertical);if(!canPlace(fleet.filter((s,n)=>n!==selected&&s),cells)){message('Здесь корабль не помещается или касается другого. Поверни его или выбери другую клетку.');return;}fleet[selected]=cells;while(selected<9&&fleet[selected])selected++;saveFleet();message('');render();}else if(!isOwn){aim=i;paintAim();}},'battle-cell');cell.dataset.cell=String(i);cell.tabIndex=-1;
   const shot=shots.find(s=>s.cell===i);cell.setAttribute('aria-label',coordinate(i)+(shot?' · '+(shot.result==='miss'?'мимо':'попадание'):''));
   if(all.has(i))cell.classList.add('ship');if(sunk.has(i))cell.classList.add('sunk');
-  if(shot){cell.classList.add(shot.result==='miss'?'miss':'hit');if(shot.result!=='miss'){const flame=el('span','battle-flame');flame.setAttribute('aria-hidden','true');cell.append(flame);}}
-  // Контур объединяется по клеткам одного корабля, не раскрывает непотопленный флот.
-  const contour=ships.find(s=>s.includes(i))||shots.map(s=>s.sunk).find(s=>s?.includes(i));if(contour){for(const [side,delta]of [['top',-10],['bottom',10],['left',-1],['right',1]])if(!contour.includes(i+delta)||(delta===-1&&i%10===0)||(delta===1&&i%10===9))cell.classList.add('edge-'+side);}
+  if(shot){cell.classList.add(shot.result==='miss'?'miss':'hit');if(shot.result!=='miss'){const flame=el('span','battle-flame');flame.setAttribute('aria-hidden','true');flame.style.setProperty('--flame-delay',-(i%7)*.23+'s');flame.innerHTML='<i class="battle-fire-texture"></i><i class="battle-fire-core"></i><i class="battle-embers"></i>';cell.append(flame);}}
   ocean.append(cell);
  }
+ const live=ships.filter(s=>!revealed.some(r=>r.length===s.length&&s.every(c=>r.includes(c))));
+ if(isOwn)addShipSilhouettes(ocean,live);
+ addShipSilhouettes(ocean,revealed,true);
  wrap.append(ocean);content.append(wrap);
 }
 function paintAim(){
@@ -168,7 +194,23 @@ async function shoot(){
   if(current!==epoch||!active||uid!==state.user?.id)return;
   game=result;lastSnapshot=JSON.stringify(result);render();
  }catch(e){if(current===epoch&&active){if(e.status)retryShot=null;message(e.status?problem(e):'Ответ на выстрел не получен. Нажми «ОГОНЬ» для проверки и повтора — второго выстрела не будет.');}}
- finally{busy=false;if(active&&current===epoch){paintAim();poll(true);}}
+ finally{busy=false;if(active&&current===epoch){paintAim();poll(true);scheduleComputerTurn();}}
+}
+function scheduleComputerTurn(){
+ if(computerTimer||!active||document.hidden||busy||animating||!isComputerGame(gameId)||game?.status!=='active'||game.turn!==COMPUTER)return;
+ const current=epoch,uid=state.user.id,id=gameId;
+ computerTimer=setTimeout(async()=>{
+  computerTimer=null;if(current!==epoch||!active||document.hidden||uid!==state.user?.id||busy||animating)return;
+  busy=true;const wasOwn=own;
+  try{
+   const next=await rpc('computer-turn',id),shot=next.shots.at(-1);
+   if(current!==epoch||uid!==state.user?.id||!active)return;
+   own=true;render();if(shot?.actor===COMPUTER)await torpedo(shot);
+   if(current!==epoch||uid!==state.user?.id||!active)return;
+   game=next;lastSnapshot=JSON.stringify(next);own=wasOwn;render();
+  }catch(e){if(current===epoch&&active)message(problem(e));}
+  finally{busy=false;if(current===epoch&&active){own=wasOwn;paintAim();scheduleComputerTurn();}}
+ },850);
 }
 async function torpedo(shot){
  animating=true;paintAim();const ocean=$('battle-ocean');if(!ocean){animating=false;return;}
@@ -180,6 +222,10 @@ async function torpedo(shot){
  await new Promise(resolve=>{finishImpact=resolve;animationTimer=setTimeout(resolve,reduce?60:400);});finishImpact=null;impact.remove();animating=false;
 }
 async function poll(force=false){
+ if(active&&isComputerGame(gameId)){
+  if(!state.user||document.hidden||busy||animating)return;
+  const saved=savedComputer();if(saved?.id===gameId){const next=computerView(saved),signature=JSON.stringify(next);if(signature!==lastSnapshot){game=next;lastSnapshot=signature;render();}scheduleComputerTurn();}return;
+ }
  if(!state.user||document.hidden||loading||busy||animating||(!force&&!active&&Date.now()-lastLobby<5000))return;
  const uid=state.user.id,current=epoch,id=active?gameId:null;loading=true;
  try{
@@ -213,7 +259,7 @@ export function initBattle(){
  window.addEventListener('popstate',()=>{if(location.hash==='#battle'&&state.user)openBattle(null,false);else closeBattle(false);});
  document.addEventListener('visibilitychange',()=>{stopEffects();if(!document.hidden)poll(true);});
  document.addEventListener('mayak-context-changed',()=>{
-  if(!state.user||owner&&owner!==state.user.id){closeBattle(false);owner=null;game=null;gameId=null;lobby={games:[],live:[],ranking:[]};$('battle-pins').replaceChildren();$('battle-pins').hidden=true;$('battle-badge').hidden=true;if(location.hash==='#battle')history.replaceState(null,'',location.pathname+location.search);}
+  if(!state.user||owner&&owner!==state.user.id){closeBattle(false);computerCache=null;computerUnsaved=false;owner=null;game=null;gameId=null;lobby={games:[],live:[],ranking:[]};$('battle-pins').replaceChildren();$('battle-pins').hidden=true;$('battle-badge').hidden=true;if(location.hash==='#battle')history.replaceState(null,'',location.pathname+location.search);}
   poll(true);
  });
 }

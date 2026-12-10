@@ -7,7 +7,7 @@ async function fixture(){
  const store=await database(),errors=[];
  const server=http.createServer(async(req,res)=>{try{
   if(req.url==='/_battle'){let body='';for await(const c of req)body+=c;const p=JSON.parse(body);try{const data=await store.call(req.headers['x-test-user'],p.action,p.id||null,p.data||{});res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(data));}catch(e){res.writeHead(400,{'Content-Type':'application/json'}).end(JSON.stringify({error:e.message}));}return;}
-  const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'},n=decodeURIComponent(new URL(req.url,'http://localhost').pathname).slice(1)||'index.html',p=path.resolve(root,n);
+  const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'},n=decodeURIComponent(new URL(req.url,'http://localhost').pathname).slice(1)||'index.html',p=path.resolve(root,n);
   if(!p.startsWith(root+path.sep)||!types[path.extname(p)]||!fs.existsSync(p)){res.writeHead(404).end();return;}
   const uid=/testuid=([^;]+)/.exec(req.headers.cookie||'')?.[1]||A;res.writeHead(200,{'Content-Type':types[path.extname(p)],'Cache-Control':'no-store'});res.end(n==='cloud.js'?cloud(uid):fs.readFileSync(p));
  }catch(e){errors.push(e.message);res.writeHead(500).end();}});
@@ -19,7 +19,7 @@ async function open(page){await page.locator('#battle-open').tap();await expect(
 async function start(f){
  await open(f.a);await f.a.locator('.battle-person').filter({hasText:'Екатерина Тест'}).getByRole('button',{name:'Вызвать',exact:true}).tap();
  await expect(f.a.locator('#battle-content')).toContainText('Вызов отправлен');
- await expect(f.b.locator('#battle-pins')).toContainText('Роман Тест вызывает тебя');await f.b.locator('#battle-pins').getByRole('button',{name:'Ответить'}).tap();await f.b.getByRole('button',{name:'Принять',exact:true}).tap();
+ await f.b.bringToFront();await expect(f.b.locator('#battle-pins')).toContainText('Роман Тест вызывает тебя',{timeout:10000});await f.b.locator('#battle-pins').getByRole('button',{name:'Ответить'}).tap();await f.b.getByRole('button',{name:'Принять',exact:true}).tap();
  for(const page of [f.a,f.b]){await expect(page.getByRole('button',{name:'Случайно',exact:true})).toBeVisible();await page.getByRole('button',{name:'Случайно',exact:true}).tap();await page.getByRole('button',{name:'В бой!',exact:true}).tap();}
  for(const page of [f.a,f.b])await expect(page.locator('#battle-stick')).toBeVisible();
  const g=(await f.store.call(A,'lobby')).games.find(g=>g.status==='active');return g;
@@ -42,8 +42,8 @@ test('battle UI: two players invite, place, shoot by stick, torpedo, fire, own f
   await shooter.locator('#battle-back').tap();await expect(shooter.locator('#battle-screen')).toBeHidden();if(shooter===f.a)await expect(shooter.locator('#message-input')).toHaveValue('Не потерять черновик');
   await shooter.locator('#battle-open').tap();await shooter.locator('.battle-game-row').getByRole('button',{name:'Открыть'}).tap();await expect(shooter.locator('.battle-cell.hit')).toHaveCount(2);
   for(const next of enemy.fleet[0].slice(2)){await shooter.locator(`.battle-cell[data-cell="${next}"]`).tap();await shooter.locator('#battle-fire').tap();await expect(shooter.locator('.battle-cell.hit')).toHaveCount(enemy.fleet[0].indexOf(next)+1);}
-  await expect(shooter.locator('.battle-cell.sunk')).toHaveCount(4);await expect(shooter.locator('.battle-flame')).toHaveCount(4);
-  await shooter.screenshot({path:'test-results/battle-2.23.0-combat.png'});
+  await expect(shooter.locator('.battle-cell.sunk')).toHaveCount(4);await expect(shooter.locator('.battle-flame')).toHaveCount(4);await expect(shooter.locator('.battle-ship-slot.is-sunk')).toHaveCount(1);await expect(shooter.locator('.battle-fleet-ship.is-sunk')).toHaveCount(1);
+  await shooter.screenshot({path:'test-results/battle-2.27.0-combat.png'});
   const water=Array.from({length:100},(_,i)=>i).find(c=>!enemy.fleet.flat().includes(c));await shooter.locator(`.battle-cell[data-cell="${water}"]`).tap();await shooter.locator('#battle-fire').tap();await expect(shooter.locator('.battle-impact.splash')).toBeVisible();await expect(shooter.locator('.battle-cell.miss')).toHaveCount(1);await expect(shooter.locator('#battle-fire')).toBeDisabled();
   await shooter.getByRole('button',{name:'Сдаться…'}).tap();await shooter.getByRole('button',{name:'Да, завершить'}).tap();await expect(shooter.locator('.battle-result')).toContainText('завершён');await expect(f.c.locator('#battle-pins')).toBeHidden({timeout:16000});
   assert.deepEqual(f.errors,[]);
@@ -51,13 +51,13 @@ test('battle UI: two players invite, place, shoot by stick, torpedo, fire, own f
 });
 test('battle UI: placement draft, rotate, narrow/desktop/terminal, history, reduced motion and logout',{timeout:60000},async()=>{
  const f=await fixture();try{
-  await open(f.a);await f.a.screenshot({path:'test-results/battle-2.23.0-lobby.png'});
+  await open(f.a);await f.a.screenshot({path:'test-results/battle-2.27.0-lobby.png'});
   const invite=await f.store.call(A,'invite',null,{peer:B});await f.store.call(B,'accept',invite.id);await f.a.evaluate(async id=>(await import('/js/battle.js')).openBattle(id),invite.id);
   await expect(f.a.getByRole('button',{name:'Повернуть',exact:false})).toBeVisible();await expect(f.a.getByRole('button',{name:'В бой!',exact:true})).toBeDisabled();
   await f.a.locator('.battle-cell[data-cell="0"]').tap();await expect(f.a.locator('.battle-cell.ship')).toHaveCount(4);await f.a.getByRole('button',{name:'Повернуть',exact:false}).tap();
   await f.a.locator('#battle-back').tap();await f.a.locator('#battle-open').tap();await f.a.locator('.battle-game-row').getByRole('button',{name:'Открыть'}).tap();await expect(f.a.locator('.battle-cell.ship')).toHaveCount(4);
   await f.a.getByRole('button',{name:'Случайно',exact:true}).tap();await expect(f.a.locator('.battle-cell.ship')).toHaveCount(20);
-  for(const width of [320,390,1024]){await f.a.setViewportSize({width,height:width===320?568:844});await f.a.evaluate(()=>document.documentElement.dataset.skin='terminal');assert.equal(await f.a.locator('#battle-screen').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(6, 35, 41)');assert.ok(await f.a.locator('#battle-screen').evaluate(e=>e.scrollWidth<=e.clientWidth+1));await f.a.screenshot({path:`test-results/battle-2.23.0-setup-${width}.png`});}
+  for(const width of [320,390,1024]){await f.a.setViewportSize({width,height:width===320?568:844});await f.a.evaluate(()=>document.documentElement.dataset.skin='terminal');assert.equal(await f.a.locator('#battle-screen').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(6, 35, 41)');assert.ok(await f.a.locator('#battle-screen').evaluate(e=>e.scrollWidth<=e.clientWidth+1));await f.a.screenshot({path:`test-results/battle-2.27.0-setup-${width}.png`});}
   await f.a.emulateMedia({reducedMotion:'reduce'});await f.a.goBack();await expect(f.a.locator('#battle-screen')).toBeHidden();await expect(f.a.locator('#chat')).toBeVisible();
   await f.a.locator('#battle-open').tap();await f.a.evaluate(async()=>(await import('/js/session.js')).showJoin(true));await expect(f.a.locator('#battle-screen')).toBeHidden();assert.equal(await f.a.locator('#chat').evaluate(e=>e.inert),false);assert.deepEqual(f.errors,[]);
  }finally{await f.close();}

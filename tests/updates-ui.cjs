@@ -17,7 +17,7 @@ const mock=`(()=>{
 })();`;
 async function fixture(clock=false,options={}){
  const release={worker:options.initialVersion||'2.14.0',client:options.initialVersion||'2.14.0',broken:false,swRequests:0,httpCache:!!options.httpCache,legacy:!!options.legacy};
- const mime={'.js':'text/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
+ const mime={'.js':'text/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'};
  const server=http.createServer((req,res)=>{
   const relative=decodeURIComponent(new URL(req.url,'http://localhost').pathname).slice(1)||'index.html',file=path.resolve(root,relative);
   if(!file.startsWith(root+path.sep)||!mime[path.extname(file)]||!fs.existsSync(file)){res.writeHead(404).end();return;}

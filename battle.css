@@ -41,3 +41,34 @@ body[data-battle-open=true] .battle-screen{overscroll-behavior:contain}
 html[data-skin=terminal] .battle-screen{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;text-shadow:none}
 html[data-skin=terminal] .battle-screen button{text-transform:none}
 html[data-skin=terminal] .battle-screen img{filter:none}
+
+/* Цельный корпус, прозрачный огонь и флот с явными отметками потерь. */
+.battle-computer-card .battle-button{display:block;width:100%;margin:12px 0;font-weight:650;min-height:44px}
+.battle-computer-card small{display:block;font-size:11px}
+.battle-solo-note{margin:0 0 8px;color:#99bbb6;font-size:10px;line-height:1.45}
+.battle-playerbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 16px;padding:10px 12px}
+.battle-playerbar>div:first-child{grid-area:1/1/3/2}.battle-playerbar>div:last-child{grid-area:1/2/3/3}
+.battle-playerbar>div>strong{display:block;min-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.battle-playerbar .battle-turn{grid-column:1/-1;grid-row:3;max-width:none;padding-top:5px;font-size:12px}
+.battle-fleet-icons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 3px;margin-top:3px}
+.battle-fleet-ship{position:relative;display:flex;align-items:flex-end;justify-content:center;min-width:0;height:18px;color:#9ce3d9}
+.battle-fleet-ship svg{display:block;width:calc(40% + var(--ship-length)*15%);height:100%;overflow:visible;filter:drop-shadow(0 1px 2px #4cdcc133)}
+.battle-fleet-ship.is-sunk{color:#648b89}.battle-fleet-ship.is-sunk svg{opacity:.6}
+.battle-fleet-ship.is-sunk::before,.battle-fleet-ship.is-sunk::after{content:"";position:absolute;z-index:1;left:8%;top:50%;width:84%;height:2px;border-radius:2px;background:#ff6157;box-shadow:0 0 3px #ff312744;transform:rotate(32deg)}
+.battle-fleet-ship.is-sunk::after{transform:rotate(-32deg)}
+.battle-ship-choice{display:flex;justify-content:center;align-items:center;color:#719c98}
+.battle-ship-choice svg{width:calc(24% + var(--ship-length)*16%);max-width:85%;height:22px;fill:currentColor}
+.battle-ship-layer{position:absolute;inset:0;pointer-events:none;z-index:1}
+.battle-ship-slot{position:absolute;padding:2px;pointer-events:none}
+.battle-ship-body{position:absolute;left:50%;top:50%;width:100%;height:100%;transform:translate(-50%,-50%);padding:3px 1px;filter:drop-shadow(0 2px 2px #000b)}
+.battle-ship-body svg{display:block;width:100%;height:100%;overflow:visible}
+.battle-ship-slot.is-sunk .battle-ship-body{filter:saturate(.6) brightness(.83) drop-shadow(0 0 2px #7ce9de88)}
+.battle-cell.ship{background:#77b1a50b}.battle-cell.sunk{background:#bc743d0b}
+.battle-flame{z-index:3;left:0;bottom:0;width:100%;height:100%;border-radius:0;background:none;filter:none;transform:none;animation:none;overflow:visible;pointer-events:none}
+.battle-fire-texture{position:absolute;left:-32%;bottom:-12%;width:164%;height:164%;background:url('./assets/battle-fire.webp') center/contain no-repeat;transform-origin:50% 80%;animation:battle-fire-breathe 1.1s ease-in-out infinite alternate;animation-delay:var(--flame-delay);filter:drop-shadow(0 0 3px #ff9a1544);pointer-events:none}
+.battle-fire-core{position:absolute;left:36%;bottom:23%;width:28%;height:19%;background:radial-gradient(ellipse,#fff5c3a6,#ffae2244 50%,transparent 73%);border-radius:50%;animation:battle-fire-glow .37s ease-in-out infinite alternate;animation-delay:var(--flame-delay);pointer-events:none}
+.battle-embers{position:absolute;left:48%;bottom:45%;width:1px;height:1px;background:#ffd58b;box-shadow:-5px -5px 1px #ffb64f,4px -11px 1px #ffdc8599,-2px -17px 1px #fb945166;animation:battle-embers 1.7s ease-out infinite;animation-delay:var(--flame-delay);pointer-events:none}
+@keyframes battle-fire-breathe{0%{transform:scale(.92,.9) skewX(-3deg);opacity:.85}45%{transform:scale(.97,1.04) skewX(2deg);opacity:1}100%{transform:scale(1.03,.96) skewX(-1deg);opacity:.94}}
+@keyframes battle-fire-glow{from{opacity:.48;transform:scale(.85)}to{opacity:.95;transform:scale(1.15)}}
+@keyframes battle-embers{0%{transform:translate(0,3px);opacity:0}20%{opacity:.8}100%{transform:translate(3px,-12px);opacity:0}}
+@media(max-height:740px){.battle-playerbar{padding:6px 9px;gap:2px 12px}.battle-fleet-ship{height:15px}.battle-playerbar .battle-turn{padding-top:2px}.battle-solo-note{margin-bottom:4px;font-size:9px}}
