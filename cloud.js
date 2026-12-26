@@ -2,19 +2,23 @@
 (() => {
   'use strict';
   const config = window.MAYAK_CONFIG || {};
-  let client, channel, pendingCallback, lastHeartbeat = 0, skew = 0; // skew — на сколько часы сервера впереди часов телефона
+  let client, channel, pendingCallback, lastHeartbeat = 0, skew = 0, lastNetError = '', reconnectTimer = null; // skew — на сколько часы сервера впереди часов телефона
   const pendingKey = 'mayak.cloud.pending:' + location.pathname;
   const storage = {get(){try{return JSON.parse(localStorage.getItem(pendingKey)||'null');}catch{return null;}},set(value){try{if(value)localStorage.setItem(pendingKey,JSON.stringify(value));else localStorage.removeItem(pendingKey);}catch{}}};
   const transfers=new Set();
-  async function timedFetch(input,init={},limit=25000){
+  async function timedFetch(input,init={},limit=12000){
     const controller=new AbortController();transfers.add(controller);
+    let timedOut=false;
     const abort=()=>controller.abort();if(init.signal?.aborted)abort();else init.signal?.addEventListener('abort',abort,{once:true});
-    const timeout=setTimeout(abort,limit);
+    const timeout=setTimeout(()=>{timedOut=true;abort();},limit);
     try{
       const response=await fetch(input,{...init,signal:controller.signal});
       // fetch resolves at headers; keep the deadline through the response body too.
       const bytes=await response.arrayBuffer();
       return new Response([204,205,304].includes(response.status)?null:bytes,{status:response.status,statusText:response.statusText,headers:response.headers});
+    }catch(error){
+      lastNetError=timedOut?'timeout ('+Math.round(limit/1000)+'s)':(error?.name||'network');
+      throw error;
     }finally{clearTimeout(timeout);transfers.delete(controller);init.signal?.removeEventListener('abort',abort);}
   }
   function cachedUserId(){try{return JSON.parse(localStorage.getItem('mayak.cloud.auth:'+new URL(config.supabaseURL).hostname)||'null')?.user?.id||null;}catch{return null;}}
@@ -49,8 +53,8 @@
     try{legacyAnon=JSON.parse(atob(key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role==='anon';}catch{}
     if(!key.startsWith('sb_publishable_') && !legacyAnon) throw fail('Нужен публичный ключ Supabase. Секретный ключ в приложении запрещён.',503);
     client=window.MayakSupabase.createClient(url.origin,key,{auth:{storageKey:'mayak.cloud.auth:'+url.hostname,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true},global:{fetch:async (input,init={})=>{
-      // Файлам даём больше времени: фото по мобильной сети может грузиться дольше обычного запроса.
-      const limit=String(typeof input==='string'?input:input.url||'').includes('/storage/v1/')?90000:25000;
+      // Файлам даём больше времени; JSON-запросам — 12 с, чтобы зависший сокет быстрее переподключался.
+      const limit=String(typeof input==='string'?input:input.url||'').includes('/storage/v1/')?90000:12000;
       return timedFetch(input,init,limit);
     }}});
     return client;
@@ -79,27 +83,28 @@
     return {user:member,room:'Наш круг',csrf:''};
   }
   const COLUMNS='id,user_id,name,text,nonce,created,reply_to,edited,deleted,reactions,rev,kind,file,file_meta,peer_a,peer_b,heard';
-  // Три вида запроса:
-  //   rev=N — всё новое и изменённое после отметки (по всем чатам сразу);
-  //   before=ID и чат (main=1 либо a,b — пара участников личного чата) — страница истории одного чата;
-  //   без параметров — первая загрузка: последние сообщения общего чата и последние личные.
-  const page=rows=>({messages:rows.slice(0,100).reverse(),full:rows.length>100});
-  const recent=query=>query.order('id',{ascending:false}).limit(101);
+  // Небольшие пачки (15 сообщений ≈ 3 КБ в gzip) проходят даже при жёстком ограничении размера ответа (16 КБ) и малом MTU.
+  const PAGE=15;
+  const page=rows=>({messages:rows.slice(0,PAGE).reverse(),full:rows.length>PAGE});
+  const recent=query=>query.order('id',{ascending:false}).limit(PAGE+1);
   async function messages(params) {
     const table=()=>db().from('mayak_messages').select(COLUMNS);
     const before=Number(params.get('before')||0),rev=Number(params.get('rev')||0);
     if(rev&&!before){
-      const rows=unwrap(await table().gt('rev',rev).order('rev',{ascending:true}).limit(101));
-      return {messages:rows.slice(0,100),has_older:false,has_more:rows.length>100};
+      const rows=unwrap(await table().gt('rev',rev).order('rev',{ascending:true}).limit(PAGE+1));
+      lastNetError='';
+      return {messages:rows.slice(0,PAGE),has_older:false,has_more:rows.length>PAGE};
     }
     if(before){
       const a=params.get('a'),b=params.get('b');
       const scoped=a&&b?table().eq('peer_a',a).eq('peer_b',b):table().is('peer_a',null);
       const result=page(unwrap(await recent(scoped.lt('id',before))));
+      lastNetError='';
       return {messages:result.messages,has_older:result.full,has_more:false};
     }
     const [main,direct]=await Promise.all([recent(table().is('peer_a',null)),recent(table().not('peer_a','is',null))]);
     const common=page(unwrap(main)),personal=page(unwrap(direct));
+    lastNetError='';
     return {messages:common.messages.concat(personal.messages).sort((x,y)=>x.id-y.id),has_older:common.full,direct_full:personal.full,has_more:false};
   }
   // «В сети» — по времени сервера: часы телефона могут спешить или отставать, и тогда «в сети» не был бы никто.
@@ -199,14 +204,21 @@
   // callback('read',строка) — то же для личного чата.
   function watch(callback){
     pendingCallback=callback;if(channel)return;
-    channel=db().channel('mayak-messages')
+    const active=db().channel('mayak-messages')
       .on('postgres_changes',{event:'*',schema:'public',table:'mayak_messages'},payload=>{if(payload.new&&payload.new.id)pendingCallback?.('message',payload.new);})
       .on('postgres_changes',{event:'*',schema:'public',table:'mayak_members'},payload=>{
         if(payload.eventType==='DELETE')pendingCallback?.('ready'); // участника удалили — обновить список
         else if(payload.new&&payload.new.id)pendingCallback?.('member',person(payload.new));
       })
       .on('postgres_changes',{event:'*',schema:'public',table:'mayak_reads'},payload=>{if(payload.new&&payload.new.user_id)pendingCallback?.('read',payload.new);})
-      .subscribe(status=>{if(status==='SUBSCRIBED')pendingCallback?.('ready');});
+      .subscribe(status=>{
+        if(status==='SUBSCRIBED')pendingCallback?.('ready');
+        else if((status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED')&&channel===active&&pendingCallback){
+          channel=null;db().removeChannel(active).catch(()=>{});
+          clearTimeout(reconnectTimer);reconnectTimer=setTimeout(()=>{if(pendingCallback&&!channel)watch(pendingCallback);},5000);
+        }
+      });
+    channel=active;
   }
   // Файлы вложений: закрытый бакет, у каждого участника своя папка.
   const BUCKET='mayak';
@@ -268,8 +280,8 @@
     return item.uploadPath;
   }
   async function removeFile(path){await db().storage.from(BUCKET).remove([path]);}
-  function stop(){for(const transfer of transfers)transfer.abort();pendingCallback=null;if(channel){db().removeChannel(channel).catch(()=>{});channel=null;}lastHeartbeat=0;}
-  window.MayakCloud={api,watch,stop,upload,uploadQueued,download,removeFile,cachedUserId,presence:()=>api('presence'),
+  function stop(){clearTimeout(reconnectTimer);reconnectTimer=null;for(const transfer of transfers)transfer.abort();pendingCallback=null;if(channel){db().removeChannel(channel).catch(()=>{});channel=null;}lastHeartbeat=0;}
+  window.MayakCloud={api,watch,stop,upload,uploadQueued,download,removeFile,cachedUserId,lastError:()=>lastNetError,presence:()=>api('presence'),
     avatarUpload:blob=>upload(blob,'jpg','mayak-avatars'),
     avatarDownload:path=>download(path,'mayak-avatars'),
     avatarRemove:path=>db().storage.from('mayak-avatars').remove([path])};
